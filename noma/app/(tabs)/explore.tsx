@@ -30,7 +30,8 @@ export default function TabTwoScreen() {
 	}
 
 	async function capture() {
-		const uri = await cameraRef.current?.takePictureAsync();
+		const image = await cameraRef.current?.takePictureAsync();
+		console.log(image?.uri);
 	}
 
 	return (
@@ -43,10 +44,7 @@ export default function TabTwoScreen() {
 				/>
 			</View>
 			<View style={styles.buttonContainer}>
-				<TouchableOpacity
-					style={styles.button_capture}
-					onPress={toggleCameraFacing}
-				>
+				<TouchableOpacity style={styles.button_capture} onPress={capture}>
 					<Text style={styles.text_capture}>Capture</Text>
 				</TouchableOpacity>
 				<TouchableOpacity
