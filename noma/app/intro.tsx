@@ -37,7 +37,7 @@ export default function IntroScreen() {
 
   const handleSignIn = () => {
     // Navigate to the main tabs
-    router.push('/(tabs)');
+    router.push('/sign-in');
   };
 
   return (
