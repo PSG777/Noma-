@@ -8,7 +8,6 @@ const { width, height } = Dimensions.get('window');
 
 // Responsive layout constants - everything is percentage-based
 const TOP_SECTION_HEIGHT_PERCENT = 0.485; // ~48.5% for image section
-const BOTTOM_SECTION_HEIGHT_PERCENT = 0.434; // ~43.4% for dark section
 const BORDER_RADIUS_PERCENT = 0.332; // ~33.2% of screen width for rounded corner
 
 export default function IntroScreen() {
@@ -17,7 +16,6 @@ export default function IntroScreen() {
 
   // Dynamic calculations based on screen dimensions
   const topSectionHeight = height * TOP_SECTION_HEIGHT_PERCENT;
-  const bottomSectionHeight = height * BOTTOM_SECTION_HEIGHT_PERCENT;
   const borderRadius = width * BORDER_RADIUS_PERCENT;
   
   // Dynamic font sizes - scale with screen width
@@ -58,9 +56,8 @@ export default function IntroScreen() {
         </View>
       </View>
 
-      {/* Bottom Section - Dark background with rounded top-left corner */}
+      {/* Bottom Section - Dark background with rounded top-left corner - extends to bottom */}
       <View style={[styles.bottomSection, { 
-        height: bottomSectionHeight,
         borderTopLeftRadius: borderRadius,
         paddingBottom: Math.max(insets.bottom, 20),
       }]}>
@@ -76,7 +73,7 @@ export default function IntroScreen() {
                 width: logoIconSize * 0.6, 
                 height: logoIconSize * 0.6,
               }]}
-              source={require("@/assets/images/logo-icon.png")}
+              source={require("@/assets/images/logo-icon-white.png")}
               contentFit="contain"
             />
           </View>
@@ -154,6 +151,7 @@ const styles = StyleSheet.create({
     maxHeight: height * 0.4,
   },
   bottomSection: {
+    flex: 1, // Takes remaining space to fill screen
     width: '100%',
     backgroundColor: '#212121',
     position: 'relative',
@@ -164,7 +162,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoIconWrapper: {
-    backgroundColor: '#F6F3F1',
+    backgroundColor: '#transparent',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
