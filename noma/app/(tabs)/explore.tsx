@@ -1,12 +1,48 @@
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Button, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+	Button,
+	Dimensions,
+	Platform,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const { width, height } = Dimensions.get("window");
+
+// Layout constants
+const HEADER_WIDTH_PERCENT = 0.35; // 35% of screen width for logo + text
+const BOTTOM_SECTION_HEIGHT_PERCENT = 0.3; // 30% of screen height for text + icons
+const ICON_SIZE = 96; // Fixed icon size in dp
+const CAMERA_BORDER_RADIUS = 40;
+const HORIZONTAL_PADDING = width * 0.05;
 
 export default function TabTwoScreen() {
 	const [facing, setFacing] = useState<CameraType>("back");
 	const [permission, requestPermission] = useCameraPermissions();
 	const cameraRef = useRef<CameraView>(null);
+	const insets = useSafeAreaInsets();
+	const router = useRouter();
+
+	// Calculate dynamic layout dimensions
+	const headerHeight = Math.max(insets.top + 60, 80); // Minimum 80, or safe area + 60
+	const bottomSectionHeight = height * BOTTOM_SECTION_HEIGHT_PERCENT;
+	const cameraHeight = height - headerHeight - bottomSectionHeight;
+
+	// Calculate header sizing (35% of screen width)
+	const headerTotalWidth = width * HEADER_WIDTH_PERCENT;
+	const logoSize = headerTotalWidth * 0.35; // Logo takes 35% of header width
+	const titleFontSize = headerTotalWidth * 0.18; // Title scales with header width
+
+	// Calculate text size to fit in bottom section (leaving room for icons)
+	const textAreaHeight = bottomSectionHeight - ICON_SIZE - 40; // 40 for spacing
+	const textFontSize = Math.min(Math.max(textAreaHeight * 0.15, 14), 24); // Between 14-24
 
 	if (!permission) {
 		// Camera permissions are still loading.
@@ -30,29 +66,168 @@ export default function TabTwoScreen() {
 	}
 
 	async function capture() {
-		const image = await cameraRef.current?.takePictureAsync();
-		console.log(image?.uri);
+		const photo = await cameraRef.current?.takePictureAsync({
+			quality: 0.8,
+			base64: false,
+		});
+		if (photo) {
+			console.log("Photo captured:", photo.uri);
+			// You can add additional logic here to handle the captured photo
+			// For example: save to gallery, upload to server, navigate to preview screen, etc.
+		}
+	}
+
+	function handleBackPress() {
+		// Navigate back to previous screen or home if no history
+		if (router.canGoBack()) {
+			router.back();
+		} else {
+			router.push("/(tabs)");
+		}
 	}
 
 	return (
 		<View style={styles.container}>
-			<CameraView ref={cameraRef} style={styles.camera} facing={facing} />
-			<View style={styles.crosshair_container}>
-				<Image
-					style={styles.crosshair}
-					source={require("@/assets/svg/crosshair.svg")}
-				/>
-			</View>
-			<View style={styles.buttonContainer}>
-				<TouchableOpacity style={styles.button_capture} onPress={capture}>
-					<Text style={styles.text_capture}>Capture</Text>
-				</TouchableOpacity>
+			{/* Gradient Background */}
+			<LinearGradient
+				colors={["#A7BAEB", "#F6F3F1"]}
+				style={styles.gradientBackground}
+				start={{ x: 0, y: 0 }}
+				end={{ x: 0, y: 1 }}
+			/>
+
+			{/* Header with Logo/Text on left and Back Button on right */}
+			<View
+				style={[
+					styles.header,
+					{
+						height: headerHeight,
+						paddingTop: insets.top + 10,
+					},
+				]}
+			>
+				{/* Left side: Logo and Text container */}
+				<View style={styles.logoContainer}>
+					<Image
+						style={[
+							styles.logoIcon,
+							{
+								width: logoSize,
+								height: logoSize,
+							},
+						]}
+						source={require("@/assets/images/logo-icon.png")}
+						contentFit="contain"
+					/>
+					<Text
+						style={[
+							styles.titleText,
+							{
+								fontSize: titleFontSize,
+								maxWidth: headerTotalWidth - logoSize - 8,
+							},
+						]}
+						adjustsFontSizeToFit
+						numberOfLines={1}
+					>
+						Noma
+					</Text>
+				</View>
+
+				{/* Right side: Back Button aligned at same height */}
 				<TouchableOpacity
-					style={styles.button_flip}
-					onPress={toggleCameraFacing}
+					style={styles.backButton}
+					onPress={handleBackPress}
+					activeOpacity={0.7}
 				>
-					<Text style={styles.text_flip}>Flip Camera</Text>
+					<Image
+						style={[
+							styles.backButtonIcon,
+							{
+								width: logoSize * 0.6,
+								height: logoSize * 0.6,
+							},
+						]}
+						source={require("@/assets/images/backbutton.png")}
+						contentFit="contain"
+					/>
 				</TouchableOpacity>
+			</View>
+
+			{/* Camera View Container - Takes remaining space */}
+			<View
+				style={[
+					styles.cameraContainer,
+					{
+						height: cameraHeight,
+						marginTop: 10,
+					},
+				]}
+			>
+				<CameraView ref={cameraRef} style={styles.camera} facing={facing} />
+				{/* Crosshair Overlay */}
+				<View style={styles.crosshairContainer}>
+					<Image
+						style={styles.crosshair}
+						source={require("@/assets/svg/crosshair.svg")}
+						contentFit="contain"
+					/>
+				</View>
+			</View>
+
+			{/* Bottom Section - 30% of screen height */}
+			<View
+				style={[
+					styles.bottomSection,
+					{
+						height: bottomSectionHeight,
+						paddingBottom: Math.max(insets.bottom, 10),
+					},
+				]}
+			>
+				{/* Instructional Text - Flexible sizing */}
+				<View style={styles.textContainer}>
+					<Text
+						style={[
+							styles.instructionText,
+							{
+								fontSize: textFontSize,
+								lineHeight: textFontSize * 1.3,
+							},
+						]}
+						adjustsFontSizeToFit
+						numberOfLines={4}
+					>
+						Please take a close-up photo of the affected skin area. Ensure good
+						lighting and the camera is in focus for the most accurate analysis.
+					</Text>
+				</View>
+
+				{/* Button Container - Fixed 96x96 icons */}
+				<View style={styles.buttonContainer}>
+					<TouchableOpacity
+						style={styles.buttonWrapper}
+						onPress={toggleCameraFacing}
+						activeOpacity={0.7}
+					>
+						<Image
+							style={styles.buttonIcon}
+							source={require("@/assets/images/camera-flip.png")}
+							contentFit="contain"
+						/>
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.buttonWrapper}
+						onPress={capture}
+						activeOpacity={0.7}
+					>
+						<Image
+							style={styles.buttonIcon}
+							source={require("@/assets/images/camera-shutter.png")}
+							contentFit="contain"
+						/>
+					</TouchableOpacity>
+				</View>
 			</View>
 		</View>
 	);
@@ -61,57 +236,115 @@ export default function TabTwoScreen() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		justifyContent: "center",
+		backgroundColor: "#F6F3F1",
 	},
-	message: {
-		textAlign: "center",
-		paddingBottom: 10,
+	gradientBackground: {
+		position: "absolute",
+		left: 0,
+		right: 0,
+		top: 0,
+		height: height * 0.5,
+	},
+	header: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+		paddingHorizontal: HORIZONTAL_PADDING,
+		zIndex: 10,
+	},
+	logoContainer: {
+		flexDirection: "row",
+		alignItems: "center",
+		maxWidth: width * HEADER_WIDTH_PERCENT,
+	},
+	logoIcon: {
+		// Size set dynamically
+		aspectRatio: 1,
+	},
+	titleText: {
+		fontFamily: "ClashDisplay-Semibold",
+		color: "#000000",
+		marginLeft: 8,
+		flexShrink: 1,
+	},
+	backButton: {
+		justifyContent: "center",
+		alignItems: "center",
+	},
+	backButtonIcon: {
+		aspectRatio: 1,
+	},
+	cameraContainer: {
+		marginHorizontal: HORIZONTAL_PADDING,
+		borderRadius: CAMERA_BORDER_RADIUS,
+		overflow: "hidden",
+		backgroundColor: "#FFFFFF",
+		...Platform.select({
+			ios: {
+				shadowColor: "#000",
+				shadowOffset: { width: 0, height: 4 },
+				shadowOpacity: 0.1,
+				shadowRadius: 8,
+			},
+			android: {
+				elevation: 4,
+			},
+		}),
 	},
 	camera: {
 		flex: 1,
 	},
-	crosshair_container: {
-		flex: 1,
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
+	crosshairContainer: {
 		position: "absolute",
 		top: 0,
 		left: 0,
 		right: 0,
 		bottom: 0,
-		objectFit: "fill",
+		justifyContent: "center",
+		alignItems: "center",
+		pointerEvents: "none",
 	},
 	crosshair: {
-		display: "flex",
-		color: "#FFFFF",
-		width: 100,
-		height: 100,
+		width: Math.min(width * 0.4, 200),
+		height: Math.min(width * 0.4, 200),
+	},
+	bottomSection: {
+		justifyContent: "space-between",
+		paddingHorizontal: HORIZONTAL_PADDING,
+		paddingTop: 15,
+	},
+	textContainer: {
+		flex: 1,
+		justifyContent: "center",
+		paddingHorizontal: 10,
+	},
+	instructionText: {
+		fontFamily: "Satoshi-Medium",
+		color: "#000000",
+		textAlign: "center",
 	},
 	buttonContainer: {
-		position: "absolute",
-		bottom: 64,
 		flexDirection: "row",
-		backgroundColor: "transparent",
-		width: "100%",
-		paddingHorizontal: 64,
+		justifyContent: "space-around",
+		alignItems: "center",
+		paddingHorizontal: width * 0.1,
+		paddingBottom: 10,
 	},
-	button_flip: {
-		flex: 1,
+	buttonWrapper: {
+		width: ICON_SIZE,
+		height: ICON_SIZE,
+		justifyContent: "center",
 		alignItems: "center",
 	},
-	button_capture: {
-		flex: 1,
-		alignItems: "center",
+	buttonIcon: {
+		width: ICON_SIZE,
+		height: ICON_SIZE,
 	},
-	text_capture: {
-		fontSize: 24,
-		fontWeight: "bold",
-		color: "#0096FF",
-	},
-	text_flip: {
-		fontSize: 24,
-		fontWeight: "bold",
-		color: "white",
+	message: {
+		fontFamily: "Satoshi-Medium",
+		fontSize: 18,
+		textAlign: "center",
+		paddingBottom: 10,
+		color: "#000000",
 	},
 });
