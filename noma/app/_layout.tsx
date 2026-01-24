@@ -7,7 +7,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { QuestionsProvider } from '@/contexts/questions-context';
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: 'sign-in',
 };
 
 export default function RootLayout() {
