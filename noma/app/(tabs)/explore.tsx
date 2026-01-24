@@ -1,11 +1,12 @@
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function TabTwoScreen() {
 	const [facing, setFacing] = useState<CameraType>("back");
 	const [permission, requestPermission] = useCameraPermissions();
+	const cameraRef = useRef<CameraView>(null);
 
 	if (!permission) {
 		// Camera permissions are still loading.
@@ -28,9 +29,13 @@ export default function TabTwoScreen() {
 		setFacing((current) => (current === "back" ? "front" : "back"));
 	}
 
+	async function capture() {
+		const uri = await cameraRef.current?.takePictureAsync();
+	}
+
 	return (
 		<View style={styles.container}>
-			<CameraView style={styles.camera} facing={facing} />
+			<CameraView ref={cameraRef} style={styles.camera} facing={facing} />
 			<View style={styles.crosshair_container}>
 				<Image
 					style={styles.crosshair}
@@ -38,8 +43,17 @@ export default function TabTwoScreen() {
 				/>
 			</View>
 			<View style={styles.buttonContainer}>
-				<TouchableOpacity style={styles.button} onPress={toggleCameraFacing}>
-					<Text style={styles.text}>Flip Camera</Text>
+				<TouchableOpacity
+					style={styles.button_capture}
+					onPress={toggleCameraFacing}
+				>
+					<Text style={styles.text_capture}>Capture</Text>
+				</TouchableOpacity>
+				<TouchableOpacity
+					style={styles.button_flip}
+					onPress={toggleCameraFacing}
+				>
+					<Text style={styles.text_flip}>Flip Camera</Text>
 				</TouchableOpacity>
 			</View>
 		</View>
@@ -61,12 +75,19 @@ const styles = StyleSheet.create({
 	crosshair_container: {
 		flex: 1,
 		flexDirection: "row",
+		justifyContent: "center",
+		alignItems: "center",
 		position: "absolute",
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0,
+		objectFit: "fill",
 	},
 	crosshair: {
 		display: "flex",
 		color: "#FFFFF",
-		width: 20,
+		width: 100,
 		height: 100,
 	},
 	buttonContainer: {
@@ -77,11 +98,20 @@ const styles = StyleSheet.create({
 		width: "100%",
 		paddingHorizontal: 64,
 	},
-	button: {
+	button_flip: {
 		flex: 1,
 		alignItems: "center",
 	},
-	text: {
+	button_capture: {
+		flex: 1,
+		alignItems: "center",
+	},
+	text_capture: {
+		fontSize: 24,
+		fontWeight: "bold",
+		color: "#0096FF",
+	},
+	text_flip: {
 		fontSize: 24,
 		fontWeight: "bold",
 		color: "white",
