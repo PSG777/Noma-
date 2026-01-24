@@ -13,6 +13,8 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { File } from "expo-file-system";
+import { useHuggingFace } from "@/tools/huggingface";
 
 const { width, height } = Dimensions.get("window");
 
@@ -27,6 +29,7 @@ export default function TabTwoScreen() {
 	const [facing, setFacing] = useState<CameraType>("back");
 	const [permission, requestPermission] = useCameraPermissions();
 	const cameraRef = useRef<CameraView>(null);
+	const { submitImageToModel } = useHuggingFace(process.env.HF_TOKEN!);
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
 
@@ -71,9 +74,19 @@ export default function TabTwoScreen() {
 			base64: false,
 		});
 		if (photo) {
-			console.log("Photo captured:", photo.uri);
-			// You can add additional logic here to handle the captured photo
-			// For example: save to gallery, upload to server, navigate to preview screen, etc.
+			const file = new File(photo.uri);
+
+			file
+				.arrayBuffer()
+				.then(async (buffer) => {
+					const results = await submitImageToModel(buffer);
+
+					console.log("Results Captured!");
+					console.log(JSON.stringify(results));
+				})
+				.catch(() => {
+					console.log("loading file failed!");
+				});
 		}
 	}
 
