@@ -1,8 +1,11 @@
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
+import * as MediaLibrary from "expo-media-library";
+import * as ImageManipulator from "expo-image-manipulator";
+import { useHuggingFace } from "@/tools/huggingface";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useRouter, useFocusEffect } from "expo-router";
+import { useRef, useState, useCallback } from "react";
 import {
 	Button,
 	Dimensions,
@@ -13,9 +16,6 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as MediaLibrary from "expo-media-library";
-import * as ImageManipulator from "expo-image-manipulator";
-import { useHuggingFace } from "@/tools/huggingface";
 
 const { width, height } = Dimensions.get("window");
 
@@ -37,6 +37,16 @@ export default function TabTwoScreen() {
 	);
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
+	const { isQuestionsCompleted } = useQuestions();
+
+	// Gate access: redirect to questions flow if not completed
+	useFocusEffect(
+		useCallback(() => {
+			if (!isQuestionsCompleted) {
+				router.replace('/questions');
+			}
+		}, [isQuestionsCompleted, router])
+	);
 
 	// Calculate dynamic layout dimensions
 	const headerHeight = Math.max(insets.top + 60, 80); // Minimum 80, or safe area + 60
@@ -52,9 +62,14 @@ export default function TabTwoScreen() {
 	const textAreaHeight = bottomSectionHeight - ICON_SIZE - 40; // 40 for spacing
 	const textFontSize = Math.min(Math.max(textAreaHeight * 0.15, 14), 24); // Between 14-24
 
+	// Don't render camera until questions are completed
+	if (!isQuestionsCompleted) {
+		return <View style={styles.container} />;
+	}
+
 	if (!permission) {
 		// Camera permissions are still loading.
-		return <View />;
+		return <View style={styles.container} />;
 	}
 
 	if (!permission.granted) {

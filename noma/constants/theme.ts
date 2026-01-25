@@ -27,6 +27,38 @@ export const Colors = {
   },
 };
 
+// Questions flow design system colors
+export const QuestionsColors = {
+  // Gradient background
+  gradientTop: '#A7BAEB',
+  gradientBottom: '#F6F3F1',
+
+  // Card
+  cardBackground: '#FFFFFF',
+
+  // Text
+  titleText: '#000000',
+  bodyText: '#333333',
+  subtleText: '#666666',
+  stepIndicator: '#666666',
+
+  // Buttons
+  primaryButton: '#A7BAEB',
+  primaryButtonText: '#000000',
+
+  // Pill buttons
+  pillDefault: '#FFFFFF',
+  pillDefaultText: '#333333',
+  pillSelected: '#A7BAEB',
+  pillSelectedText: '#000000',
+  pillBorder: '#E0E0E0',
+
+  // Picker
+  pickerText: '#333333',
+  pickerSelectedText: '#000000',
+  pickerFadedText: '#AAAAAA',
+};
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
