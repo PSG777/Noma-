@@ -1,18 +1,27 @@
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter, useFocusEffect } from 'expo-router';
+import * as MediaLibrary from "expo-media-library";
+import * as ImageManipulator from "expo-image-manipulator";
+import { useHuggingFace } from "@/tools/huggingface";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter, useFocusEffect } from "expo-router";
 import { useRef, useState, useCallback } from "react";
-import { Button, Dimensions, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+	Button,
+	Dimensions,
+	Platform,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useQuestions } from '@/contexts/questions-context';
-
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get("window");
 
 // Layout constants
 const HEADER_WIDTH_PERCENT = 0.35; // 35% of screen width for logo + text
-const BOTTOM_SECTION_HEIGHT_PERCENT = 0.30; // 30% of screen height for text + icons
+const BOTTOM_SECTION_HEIGHT_PERCENT = 0.3; // 30% of screen height for text + icons
 const ICON_SIZE = 96; // Fixed icon size in dp
 const CAMERA_BORDER_RADIUS = 40;
 const HORIZONTAL_PADDING = width * 0.05;
@@ -20,7 +29,12 @@ const HORIZONTAL_PADDING = width * 0.05;
 export default function TabTwoScreen() {
 	const [facing, setFacing] = useState<CameraType>("back");
 	const [permission, requestPermission] = useCameraPermissions();
+	const [permissionResponseLibrary, requestPermissionLibrary] =
+		MediaLibrary.usePermissions({ granularPermissions: ["photo"] });
 	const cameraRef = useRef<CameraView>(null);
+	const { submitImageToModel } = useHuggingFace(
+		process.env.EXPO_PUBLIC_HF_TOKEN!,
+	);
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
 	const { isQuestionsCompleted } = useQuestions();
@@ -38,7 +52,7 @@ export default function TabTwoScreen() {
 	const headerHeight = Math.max(insets.top + 60, 80); // Minimum 80, or safe area + 60
 	const bottomSectionHeight = height * BOTTOM_SECTION_HEIGHT_PERCENT;
 	const cameraHeight = height - headerHeight - bottomSectionHeight;
-	
+
 	// Calculate header sizing (35% of screen width)
 	const headerTotalWidth = width * HEADER_WIDTH_PERCENT;
 	const logoSize = headerTotalWidth * 0.35; // Logo takes 35% of header width
@@ -75,14 +89,31 @@ export default function TabTwoScreen() {
 	}
 
 	async function capture() {
+		await requestPermissionLibrary();
 		const photo = await cameraRef.current?.takePictureAsync({
 			quality: 0.8,
+			pictureRef: false,
 			base64: false,
 		});
 		if (photo) {
-			console.log('Photo captured:', photo.uri);
-			// You can add additional logic here to handle the captured photo
-			// For example: save to gallery, upload to server, navigate to preview screen, etc.
+			const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
+			const manipResult = await ImageManipulator.manipulateAsync(
+				imageAsset.uri,
+				[
+					{
+						crop: {
+							originX: imageAsset.width / 2,
+							originY: imageAsset.height / 2,
+							width: (imageAsset.height / 2) * 0.45,
+							height: (imageAsset.width / 2) * 0.45,
+						},
+					},
+				],
+				{ compress: 1, format: ImageManipulator.SaveFormat.PNG },
+			);
+			// await MediaLibrary.createAssetAsync(manipResult.uri);
+
+			const results = await submitImageToModel(manipResult.uri);
 		}
 	}
 
@@ -91,7 +122,7 @@ export default function TabTwoScreen() {
 		if (router.canGoBack()) {
 			router.back();
 		} else {
-			router.push('/(tabs)');
+			router.push("/(tabs)");
 		}
 	}
 
@@ -99,37 +130,50 @@ export default function TabTwoScreen() {
 		<View style={styles.container}>
 			{/* Gradient Background */}
 			<LinearGradient
-				colors={['#A7BAEB', '#F6F3F1']}
+				colors={["#A7BAEB", "#F6F3F1"]}
 				style={styles.gradientBackground}
 				start={{ x: 0, y: 0 }}
 				end={{ x: 0, y: 1 }}
 			/>
-			
+
 			{/* Header with Logo/Text on left and Back Button on right */}
-			<View style={[styles.header, { 
-				height: headerHeight,
-				paddingTop: insets.top + 10,
-			}]}>
+			<View
+				style={[
+					styles.header,
+					{
+						height: headerHeight,
+						paddingTop: insets.top + 10,
+					},
+				]}
+			>
 				{/* Left side: Logo and Text container */}
 				<View style={styles.logoContainer}>
 					<Image
-						style={[styles.logoIcon, { 
-							width: logoSize, 
-							height: logoSize 
-						}]}
+						style={[
+							styles.logoIcon,
+							{
+								width: logoSize,
+								height: logoSize,
+							},
+						]}
 						source={require("@/assets/images/logo-icon.png")}
 						contentFit="contain"
 					/>
-					<Text style={[styles.titleText, { 
-						fontSize: titleFontSize,
-						maxWidth: headerTotalWidth - logoSize - 8,
-					}]} 
-					adjustsFontSizeToFit
-					numberOfLines={1}>
+					<Text
+						style={[
+							styles.titleText,
+							{
+								fontSize: titleFontSize,
+								maxWidth: headerTotalWidth - logoSize - 8,
+							},
+						]}
+						adjustsFontSizeToFit
+						numberOfLines={1}
+					>
 						Noma
 					</Text>
 				</View>
-				
+
 				{/* Right side: Back Button aligned at same height */}
 				<TouchableOpacity
 					style={styles.backButton}
@@ -137,10 +181,13 @@ export default function TabTwoScreen() {
 					activeOpacity={0.7}
 				>
 					<Image
-						style={[styles.backButtonIcon, { 
-							width: logoSize * 0.6, 
-							height: logoSize * 0.6 
-						}]}
+						style={[
+							styles.backButtonIcon,
+							{
+								width: logoSize * 0.6,
+								height: logoSize * 0.6,
+							},
+						]}
 						source={require("@/assets/images/backbutton.png")}
 						contentFit="contain"
 					/>
@@ -148,15 +195,16 @@ export default function TabTwoScreen() {
 			</View>
 
 			{/* Camera View Container - Takes remaining space */}
-			<View style={[styles.cameraContainer, { 
-				height: cameraHeight,
-				marginTop: 10,
-			}]}>
-				<CameraView 
-					ref={cameraRef} 
-					style={styles.camera} 
-					facing={facing}
-				/>
+			<View
+				style={[
+					styles.cameraContainer,
+					{
+						height: cameraHeight,
+						marginTop: 10,
+					},
+				]}
+			>
+				<CameraView ref={cameraRef} style={styles.camera} facing={facing} />
 				{/* Crosshair Overlay */}
 				<View style={styles.crosshairContainer}>
 					<Image
@@ -168,20 +216,30 @@ export default function TabTwoScreen() {
 			</View>
 
 			{/* Bottom Section - 30% of screen height */}
-			<View style={[styles.bottomSection, { 
-				height: bottomSectionHeight,
-				paddingBottom: Math.max(insets.bottom, 10),
-			}]}>
+			<View
+				style={[
+					styles.bottomSection,
+					{
+						height: bottomSectionHeight,
+						paddingBottom: Math.max(insets.bottom, 10),
+					},
+				]}
+			>
 				{/* Instructional Text - Flexible sizing */}
 				<View style={styles.textContainer}>
-					<Text 
-						style={[styles.instructionText, { 
-							fontSize: textFontSize,
-							lineHeight: textFontSize * 1.3,
-						}]}
+					<Text
+						style={[
+							styles.instructionText,
+							{
+								fontSize: textFontSize,
+								lineHeight: textFontSize * 1.3,
+							},
+						]}
 						adjustsFontSizeToFit
-						numberOfLines={4}>
-						Please take a close-up photo of the affected skin area. Ensure good lighting and the camera is in focus for the most accurate analysis.
+						numberOfLines={4}
+					>
+						Please take a close-up photo of the affected skin area. Ensure good
+						lighting and the camera is in focus for the most accurate analysis.
 					</Text>
 				</View>
 
@@ -218,25 +276,25 @@ export default function TabTwoScreen() {
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: '#F6F3F1',
+		backgroundColor: "#F6F3F1",
 	},
 	gradientBackground: {
-		position: 'absolute',
+		position: "absolute",
 		left: 0,
 		right: 0,
 		top: 0,
 		height: height * 0.5,
 	},
 	header: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		justifyContent: 'space-between',
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
 		paddingHorizontal: HORIZONTAL_PADDING,
 		zIndex: 10,
 	},
 	logoContainer: {
-		flexDirection: 'row',
-		alignItems: 'center',
+		flexDirection: "row",
+		alignItems: "center",
 		maxWidth: width * HEADER_WIDTH_PERCENT,
 	},
 	logoIcon: {
@@ -244,14 +302,14 @@ const styles = StyleSheet.create({
 		aspectRatio: 1,
 	},
 	titleText: {
-		fontFamily: 'ClashDisplay-Semibold',
-		color: '#000000',
+		fontFamily: "ClashDisplay-Semibold",
+		color: "#000000",
 		marginLeft: 8,
 		flexShrink: 1,
 	},
 	backButton: {
-		justifyContent: 'center',
-		alignItems: 'center',
+		justifyContent: "center",
+		alignItems: "center",
 	},
 	backButtonIcon: {
 		aspectRatio: 1,
@@ -259,11 +317,11 @@ const styles = StyleSheet.create({
 	cameraContainer: {
 		marginHorizontal: HORIZONTAL_PADDING,
 		borderRadius: CAMERA_BORDER_RADIUS,
-		overflow: 'hidden',
-		backgroundColor: '#FFFFFF',
+		overflow: "hidden",
+		backgroundColor: "#FFFFFF",
 		...Platform.select({
 			ios: {
-				shadowColor: '#000',
+				shadowColor: "#000",
 				shadowOffset: { width: 0, height: 4 },
 				shadowOpacity: 0.1,
 				shadowRadius: 8,
@@ -277,56 +335,56 @@ const styles = StyleSheet.create({
 		flex: 1,
 	},
 	crosshairContainer: {
-		position: 'absolute',
+		position: "absolute",
 		top: 0,
 		left: 0,
 		right: 0,
 		bottom: 0,
-		justifyContent: 'center',
-		alignItems: 'center',
-		pointerEvents: 'none',
+		justifyContent: "center",
+		alignItems: "center",
+		pointerEvents: "none",
 	},
 	crosshair: {
 		width: Math.min(width * 0.4, 200),
 		height: Math.min(width * 0.4, 200),
 	},
 	bottomSection: {
-		justifyContent: 'space-between',
+		justifyContent: "space-between",
 		paddingHorizontal: HORIZONTAL_PADDING,
 		paddingTop: 15,
 	},
 	textContainer: {
 		flex: 1,
-		justifyContent: 'center',
+		justifyContent: "center",
 		paddingHorizontal: 10,
 	},
 	instructionText: {
-		fontFamily: 'Satoshi-Medium',
-		color: '#000000',
-		textAlign: 'center',
+		fontFamily: "Satoshi-Medium",
+		color: "#000000",
+		textAlign: "center",
 	},
 	buttonContainer: {
-		flexDirection: 'row',
-		justifyContent: 'space-around',
-		alignItems: 'center',
+		flexDirection: "row",
+		justifyContent: "space-around",
+		alignItems: "center",
 		paddingHorizontal: width * 0.1,
 		paddingBottom: 10,
 	},
 	buttonWrapper: {
 		width: ICON_SIZE,
 		height: ICON_SIZE,
-		justifyContent: 'center',
-		alignItems: 'center',
+		justifyContent: "center",
+		alignItems: "center",
 	},
 	buttonIcon: {
 		width: ICON_SIZE,
 		height: ICON_SIZE,
 	},
 	message: {
-		fontFamily: 'Satoshi-Medium',
+		fontFamily: "Satoshi-Medium",
 		fontSize: 18,
-		textAlign: 'center',
+		textAlign: "center",
 		paddingBottom: 10,
-		color: '#000000',
+		color: "#000000",
 	},
 });
