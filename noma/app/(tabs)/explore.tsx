@@ -96,24 +96,9 @@ export default function TabTwoScreen() {
 			base64: false,
 		});
 		if (photo) {
-			const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
-			const manipResult = await ImageManipulator.manipulateAsync(
-				imageAsset.uri,
-				[
-					{
-						crop: {
-							originX: imageAsset.width / 2,
-							originY: imageAsset.height / 2,
-							width: (imageAsset.height / 2) * 0.45,
-							height: (imageAsset.width / 2) * 0.45,
-						},
-					},
-				],
-				{ compress: 1, format: ImageManipulator.SaveFormat.PNG },
-			);
-			// await MediaLibrary.createAssetAsync(manipResult.uri);
-
-			const results = await submitImageToModel(manipResult.uri);
+			// Navigate to loading screen; when loading finishes it goes to analytics
+			router.push('/loading');
+			// Optional: pass photo.uri via global state/context if analytics needs it later
 		}
 	}
 
