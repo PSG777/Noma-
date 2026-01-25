@@ -1,7 +1,9 @@
 /**
  * Sign-in screen — updated design matching Figma specifications.
  * Features:
+ * - Full screen (no header)
  * - Cream to blue-lavender gradient background
+ * - Animated radial blue gradient behind form elements
  * - Logo with dotted circle icon + "Noma" text
  * - Large greeting with waving hand emoji
  * - Black pill-shaped input fields (Name, Email)
@@ -11,7 +13,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -23,13 +25,24 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 
 // Design system colors from Figma specifications
 const SignInColors = {
   // Gradient background
   gradientTop: "#F5F5F0", // cream/off-white
   gradientBottom: "#E8EBF5", // light blue-lavender
+
+  // Radial gradient
+  radialBlue: "#A7BAEB", // soft blue for radial gradient
 
   // Input fields
   inputBg: "#000000", // black
@@ -45,6 +58,78 @@ const SignInColors = {
   headingText: "#1A1A1A", // near black
   logoText: "#000000", // black
 };
+
+// Animated radial gradient component
+function AnimatedRadialGlow() {
+  const { width, height } = useWindowDimensions();
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+
+  useEffect(() => {
+    // Slow horizontal movement
+    translateX.value = withRepeat(
+      withTiming(40, { duration: 8000, easing: Easing.inOut(Easing.ease) }),
+      -1, // infinite
+      true // reverse
+    );
+    // Slow vertical movement (slightly different timing for organic feel)
+    translateY.value = withRepeat(
+      withTiming(30, { duration: 6000, easing: Easing.inOut(Easing.ease) }),
+      -1,
+      true
+    );
+  }, [translateX, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+    ],
+  }));
+
+  const glowSize = Math.min(width, height) * 0.9;
+
+  return (
+    <Animated.View
+      style={[
+        {
+          position: "absolute",
+          width: glowSize,
+          height: glowSize,
+          top: height * 0.35,
+          left: (width - glowSize) / 2 - 20,
+        },
+        animatedStyle,
+      ]}
+      pointerEvents="none"
+    >
+      <Svg width={glowSize} height={glowSize}>
+        <Defs>
+          <RadialGradient
+            id="radialGlow"
+            cx="50%"
+            cy="50%"
+            rx="50%"
+            ry="50%"
+            fx="50%"
+            fy="50%"
+          >
+            <Stop offset="0%" stopColor={SignInColors.radialBlue} stopOpacity={0.5} />
+            <Stop offset="50%" stopColor={SignInColors.radialBlue} stopOpacity={0.2} />
+            <Stop offset="100%" stopColor={SignInColors.radialBlue} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse
+          cx={glowSize / 2}
+          cy={glowSize / 2}
+          rx={glowSize / 2}
+          ry={glowSize / 2}
+          fill="url(#radialGlow)"
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
 
 export default function SignInScreen() {
   const [name, setName] = useState("");
@@ -72,6 +157,9 @@ export default function SignInScreen() {
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       />
+
+      {/* Animated Radial Glow */}
+      <AnimatedRadialGlow />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}

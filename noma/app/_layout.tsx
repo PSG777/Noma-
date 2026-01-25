@@ -39,6 +39,7 @@ export default function RootLayout() {
 			<ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
 				<Stack>
 					<Stack.Screen name="intro" options={{ headerShown: false }} />
+					<Stack.Screen name="sign-in" options={{ headerShown: false, gestureEnabled: false }} />
 					<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 					<Stack.Screen name="questions" options={{ headerShown: false }} />
 
