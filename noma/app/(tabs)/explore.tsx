@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as MediaLibrary from "expo-media-library";
-import { File } from "expo-file-system";
+import * as ImageManipulator from "expo-image-manipulator";
 import { useHuggingFace } from "@/tools/huggingface";
 
 const { width, height } = Dimensions.get("window");
@@ -82,8 +82,22 @@ export default function TabTwoScreen() {
 		});
 		if (photo) {
 			const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
+			const manipResult = await ImageManipulator.manipulateAsync(
+				imageAsset.uri,
+				[
+					{
+						crop: {
+							originX: imageAsset.width / 2,
+							originY: imageAsset.height / 2,
+							width: (imageAsset.height / 2) * 0.45,
+							height: (imageAsset.width / 2) * 0.45,
+						},
+					},
+				],
+				{ compress: 1, format: ImageManipulator.SaveFormat.PNG },
+			);
 
-			const results = await submitImageToModel(imageAsset.uri);
+			const results = await submitImageToModel(manipResult.uri);
 		}
 	}
 
