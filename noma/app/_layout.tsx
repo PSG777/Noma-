@@ -1,13 +1,20 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import {
+	DarkTheme,
+	DefaultTheme,
+	ThemeProvider,
+} from "@react-navigation/native";
+import { SplashScreen, Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import "react-native-reanimated";
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { QuestionsProvider } from '@/contexts/questions-context';
+import { useFonts } from "expo-font";
+import { useEffect } from "react";
+
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { QuestionsProvider } from "@/contexts/questions-context";
 
 export const unstable_settings = {
-  anchor: 'sign-in',
+	anchor: "sign-in",
 };
 
 export default function RootLayout() {
