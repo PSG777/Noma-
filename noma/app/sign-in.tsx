@@ -114,8 +114,8 @@ function AnimatedRadialGlow() {
             fx="50%"
             fy="50%"
           >
-            <Stop offset="0%" stopColor={SignInColors.radialBlue} stopOpacity={0.7} />
-            <Stop offset="50%" stopColor={SignInColors.radialBlue} stopOpacity={0.35} />
+            <Stop offset="0%" stopColor={SignInColors.radialBlue} stopOpacity={0.9} />
+            <Stop offset="50%" stopColor={SignInColors.radialBlue} stopOpacity={0.6} />
             <Stop offset="100%" stopColor={SignInColors.radialBlue} stopOpacity={0} />
           </RadialGradient>
         </Defs>
