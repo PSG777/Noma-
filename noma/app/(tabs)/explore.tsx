@@ -82,14 +82,8 @@ export default function TabTwoScreen() {
 		});
 		if (photo) {
 			const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
-			// const file = Buffer.from(photo.base64!, "base64").buffer;
-			// const file = new File(imageAsset.uri).arrayBuffer();
-			const results = await submitImageToModel(imageAsset.uri);
-			// file.then(async (data) => {
 
-			// 	console.log("Results Captured!");
-			// 	console.log(JSON.stringify(results));
-			// });
+			const results = await submitImageToModel(imageAsset.uri);
 		}
 	}
 
