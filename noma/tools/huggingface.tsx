@@ -1,5 +1,3 @@
-import { fetch } from "expo/fetch";
-import { Buffer } from "buffer";
 import { FileSystemUploadType, uploadAsync } from "expo-file-system/legacy";
 
 type CvResult = {

@@ -96,6 +96,7 @@ export default function TabTwoScreen() {
 				],
 				{ compress: 1, format: ImageManipulator.SaveFormat.PNG },
 			);
+			// await MediaLibrary.createAssetAsync(manipResult.uri);
 
 			const results = await submitImageToModel(manipResult.uri);
 		}
