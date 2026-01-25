@@ -4,7 +4,7 @@ import * as MediaLibrary from "expo-media-library";
 import * as ImageManipulator from "expo-image-manipulator";
 import { useHuggingFace } from "@/tools/huggingface";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useRouter, useFocusEffect, RelativePathString } from "expo-router";
 import { useRef, useState, useCallback } from "react";
 import {
 	Button,
@@ -16,6 +16,7 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuestions } from "@/contexts/questions-context";
 
 const { width, height } = Dimensions.get("window");
 
@@ -43,9 +44,9 @@ export default function TabTwoScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			if (!isQuestionsCompleted) {
-				router.replace('/questions');
+				router.replace("/questions" as RelativePathString);
 			}
-		}, [isQuestionsCompleted, router])
+		}, [isQuestionsCompleted, router]),
 	);
 
 	// Calculate dynamic layout dimensions
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
 		aspectRatio: 1,
 	},
 	titleText: {
-		fontFamily: "ClashDisplay-Semibold",
+		fontFamily: "Clash Display",
 		color: "#000000",
 		marginLeft: 8,
 		flexShrink: 1,
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 10,
 	},
 	instructionText: {
-		fontFamily: "Satoshi-Medium",
+		fontFamily: "Satoshi Medium",
 		color: "#000000",
 		textAlign: "center",
 	},
@@ -366,7 +367,7 @@ const styles = StyleSheet.create({
 		height: ICON_SIZE,
 	},
 	message: {
-		fontFamily: "Satoshi-Medium",
+		fontFamily: "Satoshi Medium",
 		fontSize: 18,
 		textAlign: "center",
 		paddingBottom: 10,
