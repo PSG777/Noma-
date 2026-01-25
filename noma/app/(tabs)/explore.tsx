@@ -1,12 +1,15 @@
+import { analyzeWithGemini, type CvResult, type GeminiAnalysisResult } from "@/ai/gemini-analysis";
+import { useQuestions } from "@/contexts/questions-context";
+import { useHuggingFace } from "@/tools/huggingface";
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { Image } from "expo-image";
-import * as MediaLibrary from "expo-media-library";
 import * as ImageManipulator from "expo-image-manipulator";
-import { useHuggingFace } from "@/tools/huggingface";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter, useFocusEffect, RelativePathString } from "expo-router";
-import { useRef, useState, useCallback } from "react";
+import * as MediaLibrary from "expo-media-library";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
+	ActivityIndicator,
 	Button,
 	Dimensions,
 	Platform,
@@ -38,7 +41,9 @@ export default function TabTwoScreen() {
 	);
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
-	const { isQuestionsCompleted } = useQuestions();
+	const { answers, isQuestionsCompleted } = useQuestions();
+	const [isAnalyzing, setIsAnalyzing] = useState(false);
+	const [analysisError, setAnalysisError] = useState<string | null>(null);
 
 	// Gate access: redirect to questions flow if not completed
 	useFocusEffect(
@@ -90,16 +95,68 @@ export default function TabTwoScreen() {
 	}
 
 	async function capture() {
-		await requestPermissionLibrary();
-		const photo = await cameraRef.current?.takePictureAsync({
-			quality: 0.8,
-			pictureRef: false,
-			base64: false,
-		});
-		if (photo) {
-			// Navigate to loading screen; when loading finishes it goes to analytics
-			router.push('/loading');
-			// Optional: pass photo.uri via global state/context if analytics needs it later
+		// Prevent multiple captures while analyzing
+		if (isAnalyzing) return;
+
+		setIsAnalyzing(true);
+		setAnalysisError(null);
+
+		try {
+			await requestPermissionLibrary();
+			const photo = await cameraRef.current?.takePictureAsync({
+				quality: 0.8,
+				pictureRef: false,
+				base64: false,
+			});
+			if (photo) {
+				const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
+				const manipResult = await ImageManipulator.manipulateAsync(
+					imageAsset.uri,
+					[
+						{
+							crop: {
+								originX: imageAsset.width / 2,
+								originY: imageAsset.height / 2,
+								width: (imageAsset.height / 2) * 0.45,
+								height: (imageAsset.width / 2) * 0.45,
+							},
+						},
+					],
+					{ compress: 1, format: ImageManipulator.SaveFormat.PNG },
+				);
+
+				// Step 1: Get image classification from Hugging Face
+				const imageResults: CvResult[] = await submitImageToModel(manipResult.uri);
+
+				// Step 2: Combine with questionnaire answers and send to Gemini
+				const geminiResult: GeminiAnalysisResult = await analyzeWithGemini({
+					imageResults,
+					answers,
+				});
+
+				// Step 3: Navigate to results screen with the analysis
+				// Extract top classification result for the analytics display
+				const topResult = imageResults[0];
+				router.push({
+					pathname: "/results",
+					params: {
+						cancerType: topResult.label,
+						accuracyPercentage: String(Math.round(topResult.score * 100)),
+						summary: geminiResult.summary,
+						considerations: JSON.stringify(geminiResult.considerations),
+						nextSteps: JSON.stringify(geminiResult.nextSteps),
+					},
+				});
+			}
+		} catch (error) {
+			console.error("Analysis failed:", error);
+			setAnalysisError(
+				error instanceof Error
+					? error.message
+					: "Analysis failed. Please try again."
+			);
+		} finally {
+			setIsAnalyzing(false);
 		}
 	}
 
@@ -213,42 +270,75 @@ export default function TabTwoScreen() {
 			>
 				{/* Instructional Text - Flexible sizing */}
 				<View style={styles.textContainer}>
-					<Text
-						style={[
-							styles.instructionText,
-							{
-								fontSize: textFontSize,
-								lineHeight: textFontSize * 1.3,
-							},
-						]}
-						adjustsFontSizeToFit
-						numberOfLines={4}
-					>
-						Please take a close-up photo of the affected skin area. Ensure good
-						lighting and the camera is in focus for the most accurate analysis.
-					</Text>
+					{isAnalyzing ? (
+						<>
+							<ActivityIndicator size="large" color="#A7BAEB" style={styles.loadingIndicator} />
+							<Text
+								style={[
+									styles.instructionText,
+									{
+										fontSize: textFontSize,
+										lineHeight: textFontSize * 1.3,
+									},
+								]}
+							>
+								Analyzing your image...{"\n"}This may take a moment.
+							</Text>
+						</>
+					) : analysisError ? (
+						<Text
+							style={[
+								styles.errorText,
+								{
+									fontSize: textFontSize,
+									lineHeight: textFontSize * 1.3,
+								},
+							]}
+							adjustsFontSizeToFit
+							numberOfLines={4}
+						>
+							{analysisError}
+						</Text>
+					) : (
+						<Text
+							style={[
+								styles.instructionText,
+								{
+									fontSize: textFontSize,
+									lineHeight: textFontSize * 1.3,
+								},
+							]}
+							adjustsFontSizeToFit
+							numberOfLines={4}
+						>
+							Please take a close-up photo of the affected skin area. Ensure good
+							lighting and the camera is in focus for the most accurate analysis.
+						</Text>
+					)}
 				</View>
 
 				{/* Button Container - Fixed 96x96 icons */}
 				<View style={styles.buttonContainer}>
 					<TouchableOpacity
-						style={styles.buttonWrapper}
+						style={[styles.buttonWrapper, isAnalyzing && styles.buttonDisabled]}
 						onPress={toggleCameraFacing}
 						activeOpacity={0.7}
+						disabled={isAnalyzing}
 					>
 						<Image
-							style={styles.buttonIcon}
+							style={[styles.buttonIcon, isAnalyzing && styles.iconDisabled]}
 							source={require("@/assets/images/camera-flip.png")}
 							contentFit="contain"
 						/>
 					</TouchableOpacity>
 					<TouchableOpacity
-						style={styles.buttonWrapper}
+						style={[styles.buttonWrapper, isAnalyzing && styles.buttonDisabled]}
 						onPress={capture}
 						activeOpacity={0.7}
+						disabled={isAnalyzing}
 					>
 						<Image
-							style={styles.buttonIcon}
+							style={[styles.buttonIcon, isAnalyzing && styles.iconDisabled]}
 							source={require("@/assets/images/camera-shutter.png")}
 							contentFit="contain"
 						/>
@@ -372,5 +462,19 @@ const styles = StyleSheet.create({
 		textAlign: "center",
 		paddingBottom: 10,
 		color: "#000000",
+	},
+	loadingIndicator: {
+		marginBottom: 12,
+	},
+	errorText: {
+		fontFamily: "Satoshi-Medium",
+		color: "#CC4444",
+		textAlign: "center",
+	},
+	buttonDisabled: {
+		opacity: 0.5,
+	},
+	iconDisabled: {
+		opacity: 0.5,
 	},
 });
