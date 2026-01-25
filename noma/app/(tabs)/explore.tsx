@@ -13,6 +13,7 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as MediaLibrary from "expo-media-library";
 import { File } from "expo-file-system";
 import { useHuggingFace } from "@/tools/huggingface";
 
@@ -28,8 +29,12 @@ const HORIZONTAL_PADDING = width * 0.05;
 export default function TabTwoScreen() {
 	const [facing, setFacing] = useState<CameraType>("back");
 	const [permission, requestPermission] = useCameraPermissions();
+	const [permissionResponseLibrary, requestPermissionLibrary] =
+		MediaLibrary.usePermissions({ granularPermissions: ["photo"] });
 	const cameraRef = useRef<CameraView>(null);
-	const { submitImageToModel } = useHuggingFace(process.env.HF_TOKEN!);
+	const { submitImageToModel } = useHuggingFace(
+		process.env.EXPO_PUBLIC_HF_TOKEN!,
+	);
 	const insets = useSafeAreaInsets();
 	const router = useRouter();
 
@@ -69,24 +74,22 @@ export default function TabTwoScreen() {
 	}
 
 	async function capture() {
+		await requestPermissionLibrary();
 		const photo = await cameraRef.current?.takePictureAsync({
 			quality: 0.8,
+			pictureRef: false,
 			base64: false,
 		});
 		if (photo) {
-			const file = new File(photo.uri);
+			const imageAsset = await MediaLibrary.createAssetAsync(photo.uri);
+			// const file = Buffer.from(photo.base64!, "base64").buffer;
+			// const file = new File(imageAsset.uri).arrayBuffer();
+			const results = await submitImageToModel(imageAsset.uri);
+			// file.then(async (data) => {
 
-			file
-				.arrayBuffer()
-				.then(async (buffer) => {
-					const results = await submitImageToModel(buffer);
-
-					console.log("Results Captured!");
-					console.log(JSON.stringify(results));
-				})
-				.catch(() => {
-					console.log("loading file failed!");
-				});
+			// 	console.log("Results Captured!");
+			// 	console.log(JSON.stringify(results));
+			// });
 		}
 	}
 
