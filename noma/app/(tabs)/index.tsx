@@ -2,13 +2,13 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import {
-  Dimensions,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+	Dimensions,
+	Platform,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -54,12 +54,11 @@ export default function HomeScreen() {
         {/* AI Greeting */}
         <View style={styles.greetingSection}>
           <View style={styles.aiIconContainer}>
-            {/* Placeholder for aimodelicon.png - using a simple atom-like design */}
-            <View style={styles.aiIconPlaceholder}>
-              <View style={styles.aiIconCore} />
-              <View style={[styles.aiIconOrbit, styles.aiIconOrbit1]} />
-              <View style={[styles.aiIconOrbit, styles.aiIconOrbit2]} />
-            </View>
+            <Image
+				source={require("@/assets/images/aimodelicon.png")}
+				style={styles.aiIcon}
+				contentFit="contain"
+			/>
           </View>
           <Text style={styles.greetingName}>Hi Emma.</Text>
           <Text style={styles.greetingSummary}>Here's your weekly summary.</Text>
@@ -96,15 +95,14 @@ export default function HomeScreen() {
 
         {/* Recent Scans Section */}
         <View style={styles.recentScansSection}>
-          <View style={styles.sectionHeader}>
-            {/* Analytics icon placeholder - using lines with arrow design */}
-            <View style={styles.analyticsIcon}>
-              <View style={styles.analyticsLine} />
-              <View style={[styles.analyticsLine, styles.analyticsLineMedium]} />
-              <View style={[styles.analyticsLine, styles.analyticsLineShort]} />
-            </View>
-            <Text style={styles.sectionTitle}>Your Recent Scans</Text>
-          </View>
+			<View style={styles.sectionHeader}>
+  				<Image
+    				source={require("@/assets/images/analytics.png")}
+    				style={styles.analyticsIcon}
+    				contentFit="contain"
+  				/>
+  				<Text style={styles.sectionTitle}>Your Recent Scans</Text>
+		</View>
 
           {/* Horizontal scroll view for scan cards */}
           <ScrollView
@@ -191,7 +189,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "rgba(167, 186, 235, 0.3)",
+    backgroundColor: "transparent",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
@@ -201,6 +199,10 @@ const styles = StyleSheet.create({
     height: 24,
     justifyContent: "center",
     alignItems: "center",
+  },
+  aiIcon: {
+    width: 60,
+    height: 60,
   },
   aiIconCore: {
     width: 8,
@@ -305,11 +307,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  analyticsIcon: {
-    width: 20,
-    height: 16,
-    justifyContent: "space-between",
-    marginRight: 8,
+  analyticsIconImage: {
+	width: 20,
+	height: 20,
+	marginRight: 8,
   },
   analyticsLine: {
     height: 2,
