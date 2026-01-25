@@ -80,9 +80,9 @@ export default function TabTwoScreen() {
 			base64: false,
 		});
 		if (photo) {
-			console.log('Photo captured:', photo.uri);
-			// You can add additional logic here to handle the captured photo
-			// For example: save to gallery, upload to server, navigate to preview screen, etc.
+			// Navigate to loading screen; when loading finishes it goes to analytics
+			router.push('/loading');
+			// Optional: pass photo.uri via global state/context if analytics needs it later
 		}
 	}
 
