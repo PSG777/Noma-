@@ -1,6 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -15,16 +14,9 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: true,
+        headerShown: false,
         tabBarButton: HapticTab,
-        headerRight: () => (
-          <TouchableOpacity
-            onPress={() => router.push('/intro')}
-            style={{ marginRight: 15 }}
-          >
-            <IconSymbol size={24} name="info.circle" color={Colors[colorScheme ?? 'light'].tint} />
-          </TouchableOpacity>
-        ),
+        tabBarStyle: { display: 'none' },
       }}>
       <Tabs.Screen
         name="index"
@@ -38,8 +30,6 @@ export default function TabLayout() {
         options={{
           title: 'Explore',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-          tabBarStyle: { display: 'none' },
-          headerShown: false,
         }}
       />
     </Tabs>
