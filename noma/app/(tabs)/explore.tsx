@@ -19,7 +19,7 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuestions } from "@/contexts/questions-context";
+
 
 const { width, height } = Dimensions.get("window");
 
